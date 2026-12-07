@@ -406,6 +406,13 @@
     .pp-title { color: #14532D; }
     .pp-head { width: 100%; display: flex; align-items: center; gap: 0.75rem; text-align: left; cursor: pointer; }
     .pp-head-sum { margin-left: auto; font-size: 0.8rem; font-weight: 800; color: #047857; white-space: nowrap; }
+    .pp-title { white-space: nowrap; }
+    /* 手機：標題一行、金額換到第二行 */
+    @media (max-width: 639px) {
+      .pp-head { flex-wrap: wrap; row-gap: 0.35rem; }
+      .pp-head .pp-chev { margin-left: auto; }
+      .pp-head-sum { order: 3; flex-basis: 100%; margin-left: 0; }
+    }
     .pp-chev { color: #57534E; font-size: 0.8rem; transition: transform .2s; flex-shrink: 0; }
     .pp-panel:not(.is-collapsed) .pp-chev { transform: rotate(180deg); }
     .pp-body { padding-top: 0.9rem; }
