@@ -935,18 +935,18 @@
       <div id="booking-proofs" class="mt-5 text-center">
         <h3 class="font-bold text-gray-800 text-sm sm:text-base mb-3">🎫 訂位紀錄（點圖看大圖）</h3>
         <div class="flex justify-center items-start gap-3">
-          <a href="photos/booking/1226-1400.jpg" target="_blank" rel="noopener" class="block w-[30%] max-w-[220px] text-center">
+          <button type="button" onclick="openProof(this)" class="block cursor-zoom-in w-[30%] max-w-[220px] text-center">
             <img src="photos/booking/1226-1400.jpg" alt="12.26 14:00 閃動格子 訂位截圖" loading="lazy" class="w-full h-auto rounded-xl border border-gray-200">
             <span class="block mt-1.5 text-xs font-bold text-gray-700">12.26 14:00 閃動格子</span>
-          </a>
-          <a href="photos/booking/1226-1530.jpg" target="_blank" rel="noopener" class="block w-[30%] max-w-[220px] text-center">
+          </button>
+          <button type="button" onclick="openProof(this)" class="block cursor-zoom-in w-[30%] max-w-[220px] text-center">
             <img src="photos/booking/1226-1530.jpg" alt="12.26 15:30 閃動格子 訂位截圖" loading="lazy" class="w-full h-auto rounded-xl border border-gray-200">
             <span class="block mt-1.5 text-xs font-bold text-gray-700">12.26 15:30 閃動格子</span>
-          </a>
-          <a href="photos/booking/1227-1100.png" target="_blank" rel="noopener" class="block w-[30%] max-w-[220px] text-center">
+          </button>
+          <button type="button" onclick="openProof(this)" class="block cursor-zoom-in w-[30%] max-w-[220px] text-center">
             <img src="photos/booking/1227-1100.png" alt="12.27 11:00 燒肉 訂位截圖" loading="lazy" class="w-full h-auto rounded-xl border border-gray-200">
             <span class="block mt-1.5 text-xs font-bold text-gray-700">12.27 11:00 燒肉</span>
-          </a>
+          </button>
         </div>
       </div>
       <datalist id="sch-slots"><option value="早上"><option value="中午"><option value="下午"><option value="晚上"><option value="宵夜"></datalist>
@@ -3158,6 +3158,19 @@
       window.addEventListener('DOMContentLoaded', initApp);
     } else {
       initApp();
+    }
+  </script>
+  <!-- 訂位照片預覽（不開新分頁） -->
+  <dialog id="proof-viewer" onclick="this.close()" aria-label="訂位照片預覽" style="border:0;padding:0;background:transparent;margin:auto;max-width:94vw;max-height:94vh;overflow:visible">
+    <button type="button" aria-label="關閉" style="display:block;margin:0 0 8px auto;width:42px;height:42px;border-radius:999px;background:#fff;color:#111;font-size:20px;font-weight:700">✕</button>
+    <img id="proof-viewer-img" alt="" style="display:block;margin:0 auto;max-width:94vw;max-height:calc(94vh - 50px);border-radius:12px">
+  </dialog>
+  <style>#proof-viewer::backdrop { background: rgba(0,0,0,.85); }</style>
+  <script>
+    function openProof(btn) {
+      const src = btn.querySelector('img'), view = document.getElementById('proof-viewer-img');
+      view.src = src.src; view.alt = src.alt;
+      document.getElementById('proof-viewer').showModal();
     }
   </script>
 </body>
