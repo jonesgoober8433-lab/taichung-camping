@@ -1683,7 +1683,8 @@
         { id: 'i3', slot: '晚上', text: 'Party Time 🎉🍹🔥' } ] },
       { id: 'd2', ord: 2, title: '12.27 第二天', color: 'amber', items: [
         { id: 'i4', slot: '早上', text: '睡到自然醒（想打氣場的可以打 😈）🍳☀️' },
-        { id: 'i5', slot: '中午', text: '吃好吃的（吃飽送走 Olaf ⛄）、玩跳跳格子 🏃‍♂️💨' },
+        { id: 'i5', slot: '中午', text: '11:00　KoDō和牛燒肉 公益店 🥩（9大3小）\n（吃飽送走 Olaf ⛄）、玩跳跳格子 🏃‍♂️💨' },
+        { id: 'i8', slot: '下午', text: '《第二人生》人生策略桌遊 🎲\nhttps://2ife.second-life.workers.dev/intro/' },
         { id: 'i6', slot: '晚上', text: '回家 🏡❤️' } ] }
     ];
     let schedule = [];
@@ -1703,12 +1704,15 @@
     function newId(p) { return p + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000); }
     function dDay(id) { return schDraft.find(d => d.id === id); }
 
+    // 只處理已跳脫過的文字：把網址變成可點的連結
+    function linkify(h) { return h.replace(/https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&;=%+,]+/g, u => `<a href="${u}" target="_blank" rel="noopener" class="underline text-emerald-600">${u}</a>`); }
+
     function renderScheduleView(d, di) {
       const items = d.items.length
         ? d.items.map(it => `
           <div class="sch-item">
             <span class="sch-slot">${esc(it.slot || '—')}</span>
-            <span class="sch-text">${esc(it.text)}</span>
+            <span class="sch-text">${linkify(esc(it.text))}</span>
           </div>`).join('')
         : `<div class="sch-empty">這天還沒有行程，按右上角「編輯」新增</div>`;
       return `
