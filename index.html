@@ -407,6 +407,15 @@
     .pp-head { width: 100%; display: flex; align-items: center; gap: 0.75rem; text-align: left; cursor: pointer; }
     .pp-head-sum { margin-left: auto; font-size: 0.8rem; font-weight: 800; color: #047857; white-space: nowrap; }
     .pp-title { white-space: nowrap; }
+    @media (max-width: 359px) {
+      #sch-view-btns { column-gap: 0.25rem; }
+      #sch-view-btns > button { font-size: 0.68rem; column-gap: 0.2rem; padding-left: 0.15rem !important; padding-right: 0.15rem !important; }
+    }
+    /* 手機：行程表的編輯與日曆按鈕排成一行 */
+    @media (max-width: 639px) {
+      #sch-view-btns { flex-wrap: nowrap; width: 100%; justify-content: center; }
+      #sch-view-btns > button { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding-left: 0.4rem; padding-right: 0.4rem; }
+    }
     /* 手機：標題一行、金額換到第二行 */
     @media (max-width: 639px) {
       .pp-head { flex-wrap: wrap; row-gap: 0.35rem; }
@@ -918,7 +927,7 @@
         </div>
         
         <!-- 編輯 / 儲存 ＋ 日曆按鈕 -->
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap w-full sm:w-auto">
           <div id="sch-view-btns" class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="schStartEdit()" class="sch-edit-btn"><i class="fa-solid fa-pen"></i> 編輯</button>
             <button type="button" onclick="addToGoogleCalendar()" class="px-3.5 py-2 rounded-xl bg-white border border-gray-300 hover:border-emerald-500 hover:bg-emerald-50 text-gray-700 hover:text-emerald-800 text-xs font-bold shadow-2xs transition active:scale-95 inline-flex items-center gap-1.5" title="一鍵加入 Google 日曆">
