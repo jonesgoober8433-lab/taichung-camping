@@ -110,6 +110,11 @@
     .picker-sheet { padding-bottom: 0; }
     .picker-safe { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
     .split-chip { font-size: 0.875rem; }
+    .guest-add { display: flex; gap: 0.5rem; max-width: 26rem; padding-top: 0.25rem; }
+    .guest-add .field-input { flex: 1; min-width: 0; }
+    .guest-add-btn { flex: none; height: 3rem; padding: 0 1rem; border-radius: 0.75rem; background: #1C1917; color: #FDE68A; font-size: 0.875rem; font-weight: 800; white-space: nowrap; }
+    .guest-add-btn:active { transform: scale(.96); }
+    html[data-theme="dark"] .guest-add-btn { background: #FDE68A; color: #1C1917; }
     #back-to-top { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
     #toast { bottom: calc(2.5rem + env(safe-area-inset-bottom)); }
     @media (max-width: 639px) {
@@ -1233,6 +1238,11 @@
           <div id="splitters-checkboxes" class="flex flex-wrap gap-2 text-xs">
             <!-- 動態注入參與人核取膠囊 -->
           </div>
+          <!-- 名單外的人：自己打名字加入分攤 -->
+          <div class="guest-add">
+            <input type="text" id="guest-name-input" class="field-input" placeholder="輸入其他名字" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="自己打名字加入分攤" onkeydown="guestInputKey(event)">
+            <button type="button" class="guest-add-btn" onclick="addGuestSplitter()"><i class="fa-solid fa-user-plus"></i> 加入分攤</button>
+          </div>
         </div>
 
         <button type="submit" id="expense-submit-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
@@ -2067,6 +2077,7 @@
       calculateSettlement();
       // 只有成員名單變動才重建表單選項，避免打到一半的記帳被洗掉
       if (JSON.stringify(members) !== oldMembersSig) renderExpenseFormOptions();
+      else renderGuestChips();
       if (data.prepay && typeof data.prepay === 'object') {
         const rows = {};
         Object.keys(data.prepay).forEach(k => { const v = parseJson(data.prepay[k], null); if (v) rows[k] = v; });
@@ -2529,11 +2540,73 @@
       }
       customPayerInput.classList.add('hidden');
 
+      const checkedGuests = checkedGuestNames();
       document.getElementById('splitters-checkboxes').innerHTML = members.map(m => `
         <label class="split-chip inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white cursor-pointer hover:bg-amber-50 transition">
           <input type="checkbox" name="expense_splitter" value="${esc(m.name)}" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
           <span class="font-medium">${esc(m.name)}</span>
+        </label>`).join('') + '<span id="guest-chips" style="display:contents"></span>';
+      renderGuestChips(checkedGuests);
+    }
+
+    // ---- 名單外的分攤人（自己打名字）：只記在該筆支出裡，不會加進同行名單、車次或預收款 ----
+    let typedGuests = []; // 這次在表單裡打的名字（還沒存檔）
+
+    function isMemberName(name) { return members.some(m => m.name === name); }
+
+    function checkedGuestNames() {
+      return Array.from(document.querySelectorAll('#guest-chips input:checked')).map(cb => cb.value);
+    }
+
+    // 可選的名單外名字＝以前的支出用過的＋這次剛打的
+    function guestNames() {
+      const used = [];
+      expenses.forEach(e => (e.splitters || []).forEach(n => used.push(n)));
+      return [...new Set(used.concat(typedGuests))].filter(n => !isMemberName(n));
+    }
+
+    function renderGuestChips(checked) {
+      const box = document.getElementById('guest-chips');
+      if (!box) return;
+      const on = checked || checkedGuestNames();
+      // 勾選中的名字一定要留著，避免別人同時改帳時被洗掉
+      const names = [...new Set(guestNames().concat(on))].filter(n => !isMemberName(n));
+      box.innerHTML = names.map(n => `
+        <label class="split-chip inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white cursor-pointer hover:bg-amber-50 transition">
+          <input type="checkbox" name="expense_splitter" value="${esc(n)}" ${on.includes(n) ? 'checked' : ''} class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
+          <span class="font-medium">${esc(n)}</span>
         </label>`).join('');
+    }
+
+    function addGuestSplitter() {
+      const input = document.getElementById('guest-name-input');
+      let name = input.value.trim().replace(/\s+/g, ' ');
+      if (!name) { showToast('請先打名字！'); input.focus(); return; }
+      if (/^(edward|阿寶boa)$/i.test(name)) name = "阿寶boa (Edward)";
+      const boxes = () => Array.from(document.querySelectorAll('input[name="expense_splitter"]'));
+      const same = boxes().find(cb => cb.value.toLowerCase() === name.toLowerCase());
+      if (same) {
+        same.checked = true;
+        showToast(`${esc(same.value)} 已經在名單上，幫你勾好了`);
+      } else {
+        typedGuests.push(name);
+        renderGuestChips(checkedGuestNames().concat(name));
+      }
+      input.value = '';
+    }
+
+    function guestInputKey(e) {
+      if (e.key !== 'Enter') return;
+      // 注音／拼音選字時的 Enter 只是確認選字，不能當成送出
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      addGuestSplitter();
+    }
+
+    function resetGuests() {
+      typedGuests = [];
+      document.getElementById('guest-name-input').value = '';
+      renderGuestChips([]);
     }
 
     // 切換「支出／收入（預收款）」
@@ -2566,7 +2639,10 @@
     }
 
     function selectAllSplitters(checked) {
-      document.querySelectorAll('input[name="expense_splitter"]').forEach(cb => cb.checked = checked);
+      // 「全體分攤」＝同行名單全員；名單外的人維持原本勾選，不會被自動算進去
+      document.querySelectorAll('input[name="expense_splitter"]').forEach(cb => {
+        if (!checked || isMemberName(cb.value)) cb.checked = checked;
+      });
     }
 
     function resetExpenseFormUi() {
@@ -2623,6 +2699,7 @@
         customPayerInput.value = exp.payer;
         customPayerInput.classList.remove('hidden');
       }
+      resetGuests();
       document.querySelectorAll('input[name="expense_splitter"]').forEach(cb => { cb.checked = exp.splitters.includes(cb.value); });
 
       document.getElementById('expense-form-title').innerHTML = `
@@ -2638,6 +2715,7 @@
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
       resetExpenseFormUi();
+      resetGuests();
       selectAllSplitters(true);
     }
 
@@ -2670,6 +2748,8 @@
       if (!payer) { showToast('請指定或輸入先代墊人！'); return; }
       if (!title || !(amount > 0)) { showToast('請填寫品項與金額！'); return; }
 
+      // 名字打了但忘記按「加入分攤」：存檔時一併加入
+      if (document.getElementById('guest-name-input').value.trim()) addGuestSplitter();
       const splitters = [];
       document.querySelectorAll('input[name="expense_splitter"]:checked').forEach(cb => splitters.push(cb.value));
       if (splitters.length === 0) { showToast('請至少勾選一位分攤人！'); return; }
@@ -2687,6 +2767,7 @@
       }
       persistExpensesLocal();
       if (saved) pushExpense(saved);
+      resetGuests();
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
     }
@@ -2702,7 +2783,10 @@
     }
 
     function splitLabel(exp) {
-      return exp.splitters.length === members.length ? `全體（${exp.splitters.length}人）` : `${exp.splitters.length}人：${exp.splitters.join('、')}`;
+      const n = exp.splitters.length;
+      const guests = exp.splitters.filter(x => !isMemberName(x));
+      if (n - guests.length === members.length) return `全體${guests.map(g => '＋' + g).join('')}（${n}人）`;
+      return `${n}人：${exp.splitters.join('、')}`;
     }
 
     function renderExpensesTable() {
