@@ -477,7 +477,7 @@
     .led-seg-wrap { display: inline-flex; padding: 0.25rem; border-radius: 9999px; background: rgba(0,0,0,.06); gap: 0.15rem; }
     .led-seg { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: 9999px; font-weight: 800; font-size: 0.85rem; color: #57534E; transition: background .15s, color .15s; white-space: nowrap; }
     .led-seg.is-on { background: #1C1917; color: #FDE68A; }
-    .led-seg.is-on[data-mode="income"] { background: #047857; color: #fff; }
+    .led-seg.is-on[data-mode="income"], .led-seg.is-on[data-mode="sale"] { background: #047857; color: #fff; }
     .led-readonly { display: flex; align-items: center; font-weight: 700; background: rgba(0,0,0,.04) !important; color: #44403C; }
     #expense-form.is-income { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.4); }
     #expense-form.is-income #expense-submit-btn { background-image: none; background-color: #047857; }
@@ -493,11 +493,11 @@
     .led-badge.out { background: rgba(244,63,94,.12); color: #BE123C; }
     .led-amt-in { color: #047857; font-weight: 900; white-space: nowrap; }
     .led-amt-out { color: #BE123C; font-weight: 900; white-space: nowrap; }
-    @media (max-width: 520px) { .led-stats { grid-template-columns: 1fr 1fr; } .led-tile.pos, .led-tile.neg { grid-column: 1 / -1; } .led-seg { padding: 0.45rem 0.85rem; } }
+    @media (max-width: 520px) { .led-stats { grid-template-columns: 1fr 1fr; } .led-tile.pos, .led-tile.neg { grid-column: 1 / -1; } .led-seg-wrap { display: flex; } .led-seg { flex: 1 1 auto; justify-content: center; padding: 0.45rem 0.4rem; font-size: 0.8rem; } .led-seg i { display: none; } }
     html[data-theme="dark"] .led-seg-wrap { background: rgba(255,255,255,.08); }
     html[data-theme="dark"] .led-seg { color: #D8CFC5; }
     html[data-theme="dark"] .led-seg.is-on { background: #FDE68A; color: #1C1917; }
-    html[data-theme="dark"] .led-seg.is-on[data-mode="income"] { background: #10B981; color: #04120C; }
+    html[data-theme="dark"] .led-seg.is-on[data-mode="income"], html[data-theme="dark"] .led-seg.is-on[data-mode="sale"] { background: #10B981; color: #04120C; }
     html[data-theme="dark"] .led-readonly { background: rgba(255,255,255,.06) !important; color: #E4DCD3; }
     html[data-theme="dark"] #expense-form.is-income { background: rgba(16,185,129,.1); border-color: rgba(52,211,153,.4); }
     html[data-theme="dark"] #expense-form.is-income #expense-submit-btn { background-color: #10B981; color: #04120C; }
@@ -1193,6 +1193,7 @@
         <div class="led-seg-wrap" role="tablist" aria-label="登記類型">
           <button type="button" class="led-seg is-on" data-mode="expense" onclick="setFormMode('expense')"><i class="fa-solid fa-arrow-trend-down"></i> 支出</button>
           <button type="button" class="led-seg" data-mode="income" onclick="setFormMode('income')"><i class="fa-solid fa-arrow-trend-up"></i> 收入（預收款）</button>
+          <button type="button" class="led-seg" data-mode="sale" onclick="setFormMode('sale')"><i class="fa-solid fa-basket-shopping"></i> 買走食材</button>
         </div>
         <div class="flex items-center justify-between">
           <div class="font-black text-xs text-yellow-950 flex items-center gap-1.5" id="expense-form-title">
@@ -1209,6 +1210,10 @@
           <div class="sm:col-span-5" id="fld-title">
             <label class="block text-gray-600 text-xs font-bold mb-1">消費品項名稱</label>
             <input type="text" id="expense-title" placeholder="如：全聯食材、飲料啤酒..." required class="field-input">
+          </div>
+          <div class="sm:col-span-5" id="fld-sale" style="display:none">
+            <label for="sale-source" class="block text-gray-600 text-xs font-bold mb-1">買走哪一筆的食材</label>
+            <select id="sale-source" onchange="applySaleSource()" class="field-input font-medium"></select>
           </div>
           <div class="sm:col-span-5" id="fld-collector" style="display:none">
             <label class="block text-gray-600 text-xs font-bold mb-1">收款人（到「預收款」區可更換）</label>
@@ -1228,7 +1233,7 @@
         <!-- 誰需要分攤 -->
         <div id="fld-splitters" class="pt-2 border-t border-yellow-200/50 space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-gray-700">👥 誰需要分攤這筆費用？</label>
+            <label id="lbl-splitters" class="text-xs font-bold text-gray-700">👥 誰需要分攤這筆費用？</label>
             <div class="space-x-2 text-[11px]">
               <button type="button" onclick="selectAllSplitters(true)" class="text-amber-700 font-bold hover:underline">全體分攤</button>
               <span class="text-gray-300">|</span>
@@ -1650,7 +1655,7 @@
     let selectedMemberId = null;
     let selectedRoleMemberId = null;
     let editingExpenseId = null;
-    let formMode = 'expense'; // expense | income
+    let formMode = 'expense'; // expense | income | sale（買走食材）
     let editingIncomeId = null; // 正在編輯的收入（成員 id）
     let pickerTarget = null;
 
@@ -2547,6 +2552,33 @@
           <span class="font-medium">${esc(m.name)}</span>
         </label>`).join('') + '<span id="guest-chips" style="display:contents"></span>';
       renderGuestChips(checkedGuests);
+      if (formMode === 'sale') { renderSaleSources(); applySaleSource(); }
+    }
+
+    // ---- 買走食材：存成「負的支出」（買的人多付、原本分攤的人平均退），原始支出金額不動 ----
+    function isSale(exp) { return exp.kind === 'sale'; }
+
+    function renderSaleSources() {
+      const sel = document.getElementById('sale-source');
+      const cur = sel.value;
+      const editing = expenses.find(x => x.id === editingExpenseId && isSale(x));
+      const list = expenses.filter(x => !isSale(x)).map(x => ({ id: x.id, title: x.title, label: `${x.title}（${money(x.amount)}）` }));
+      // 原始支出已被刪除時，編輯中的這筆仍保留來源名稱
+      if (editing && !list.some(x => x.id === editing.ref)) list.push({ id: editing.ref, title: editing.refTitle, label: editing.refTitle });
+      sel.innerHTML = list.map(x => `<option value="${esc(x.id)}" data-title="${esc(x.title)}">${esc(x.label)}</option>`).join('');
+      const food = list.find(x => /食材/.test(x.title));
+      if (list.some(x => x.id === cur)) sel.value = cur;
+      else if (food) sel.value = food.id;
+    }
+
+    // 選了哪一筆，就自動勾好那一筆原本的分攤人
+    function applySaleSource() {
+      const src = expenses.find(x => x.id === document.getElementById('sale-source').value);
+      if (src) checkSplitters(src.splitters);
+    }
+
+    function checkSplitters(names) {
+      document.querySelectorAll('input[name="expense_splitter"]').forEach(cb => { cb.checked = names.includes(cb.value); });
     }
 
     // ---- 名單外的分攤人（自己打名字）：只記在該筆支出裡，不會加進同行名單、車次或預收款 ----
@@ -2609,18 +2641,21 @@
       renderGuestChips([]);
     }
 
-    // 切換「支出／收入（預收款）」
+    // 切換「支出／收入（預收款）／買走食材」
     function setFormMode(mode) {
+      if (formMode === 'sale') resetGuests();
       formMode = mode;
       editingExpenseId = null; editingIncomeId = null;
-      const inc = mode === 'income';
+      const inc = mode === 'income', sale = mode === 'sale';
       document.querySelectorAll('.led-seg').forEach(b => b.classList.toggle('is-on', b.dataset.mode === mode));
-      document.getElementById('expense-form').classList.toggle('is-income', inc);
-      document.getElementById('fld-title').style.display = inc ? 'none' : '';
+      document.getElementById('expense-form').classList.toggle('is-income', inc || sale);
+      document.getElementById('fld-title').style.display = inc || sale ? 'none' : '';
+      document.getElementById('fld-sale').style.display = sale ? '' : 'none';
+      document.getElementById('lbl-splitters').textContent = sale ? '👥 退給誰？（平均退）' : '👥 誰需要分攤這筆費用？';
       document.getElementById('fld-collector').style.display = inc ? '' : 'none';
       document.getElementById('fld-splitters').style.display = inc ? 'none' : '';
-      document.getElementById('expense-title').required = !inc;
-      document.getElementById('lbl-payer').textContent = inc ? '誰繳的' : '誰先代墊';
+      document.getElementById('expense-title').required = !inc && !sale;
+      document.getElementById('lbl-payer').textContent = inc ? '誰繳的' : sale ? '誰買走的' : '誰先代墊';
       document.getElementById('lbl-amount').textContent = inc ? '收到的金額 (NT$)' : '金額 (NT$)';
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
@@ -2649,7 +2684,9 @@
       editingExpenseId = null; editingIncomeId = null;
       document.getElementById('expense-form-title').innerHTML = formMode === 'income'
         ? `<i class="fa-solid fa-circle-plus text-emerald-600"></i> 登記一筆收入（誰先繳了預收款）`
-        : `<i class="fa-solid fa-plus-circle text-yellow-600"></i> 快速新增一筆消費`;
+        : formMode === 'sale'
+          ? `<i class="fa-solid fa-circle-plus text-emerald-600"></i> 登記誰買走食材`
+          : `<i class="fa-solid fa-plus-circle text-yellow-600"></i> 快速新增一筆消費`;
       document.getElementById('expense-submit-text').textContent = formMode === 'income' ? '登記收入並即時計算分帳' : '儲存並即時計算分帳';
       document.getElementById('expense-cancel-edit-btn').classList.add('hidden');
     }
@@ -2683,10 +2720,12 @@
     function startEditExpense(id) {
       const exp = expenses.find(x => x.id === id);
       if (!exp) return;
-      if (formMode !== 'expense') setFormMode('expense');
+      const mode = isSale(exp) ? 'sale' : 'expense';
+      if (formMode !== mode) setFormMode(mode);
       editingExpenseId = id;
       document.getElementById('expense-title').value = exp.title;
-      document.getElementById('expense-amount').value = exp.amount;
+      document.getElementById('expense-amount').value = Math.abs(exp.amount);
+      if (isSale(exp)) { renderSaleSources(); document.getElementById('sale-source').value = exp.ref; }
 
       const payerSelect = document.getElementById('expense-payer');
       const customPayerInput = document.getElementById('custom-payer-input');
@@ -2700,7 +2739,7 @@
         customPayerInput.classList.remove('hidden');
       }
       resetGuests();
-      document.querySelectorAll('input[name="expense_splitter"]').forEach(cb => { cb.checked = exp.splitters.includes(cb.value); });
+      checkSplitters(exp.splitters);
 
       document.getElementById('expense-form-title').innerHTML = `
         <i class="fa-solid fa-pen-to-square text-amber-600"></i>
@@ -2717,6 +2756,7 @@
       resetExpenseFormUi();
       resetGuests();
       selectAllSplitters(true);
+      if (formMode === 'sale') applySaleSource();
     }
 
     function handleAddIncome() {
@@ -2741,11 +2781,19 @@
     function handleAddExpense(e) {
       e.preventDefault();
       if (formMode === 'income') { handleAddIncome(); return; }
-      const title = document.getElementById('expense-title').value.trim();
-      const amount = parseFloat(document.getElementById('expense-amount').value);
+      const sale = formMode === 'sale';
+      let title = document.getElementById('expense-title').value.trim();
+      let amount = parseFloat(document.getElementById('expense-amount').value);
       let payer = document.getElementById('expense-payer').value;
       if (payer === '__custom__') payer = document.getElementById('custom-payer-input').value.trim();
-      if (!payer) { showToast('請指定或輸入先代墊人！'); return; }
+      if (!payer) { showToast(sale ? '請指定是誰買走的！' : '請指定或輸入先代墊人！'); return; }
+      let extra = {};
+      if (sale) {
+        const opt = document.getElementById('sale-source').selectedOptions[0];
+        if (!opt) { showToast('請先登記一筆食材支出！'); return; }
+        extra = { kind: 'sale', ref: opt.value, refTitle: opt.dataset.title };
+        title = `${payer} 買走食材（${extra.refTitle}）`;
+      }
       if (!title || !(amount > 0)) { showToast('請填寫品項與金額！'); return; }
 
       // 名字打了但忘記按「加入分攤」：存檔時一併加入
@@ -2754,42 +2802,45 @@
       document.querySelectorAll('input[name="expense_splitter"]:checked').forEach(cb => splitters.push(cb.value));
       if (splitters.length === 0) { showToast('請至少勾選一位分攤人！'); return; }
 
+      if (sale) amount = -amount;
       let saved;
       if (editingExpenseId) {
         saved = expenses.find(x => x.id === editingExpenseId);
-        if (saved) Object.assign(saved, { title, amount, payer, splitters });
+        if (saved) Object.assign(saved, { title, amount, payer, splitters }, extra);
         resetExpenseFormUi();
-        showToast(`✅ 已更新支出：${esc(title)}`);
+        showToast(`✅ 已更新：${esc(title)}`);
       } else {
-        saved = { id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 1000), ts: Date.now(), title, amount, payer, splitters };
+        saved = { id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 1000), ts: Date.now(), title, amount, payer, splitters, ...extra };
         expenses.push(saved);
-        showToast(`已記錄：${esc(title)}（NT$ ${amount.toLocaleString()}）`);
+        showToast(`已記錄：${esc(title)}（NT$ ${Math.abs(amount).toLocaleString()}）`);
       }
       persistExpensesLocal();
       if (saved) pushExpense(saved);
       resetGuests();
+      if (sale) applySaleSource();
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
     }
 
     function deleteExpense(id) {
-      if (confirm('確定要刪除這筆支出嗎？（所有人的帳目都會一起刪除）')) {
+      if (confirm('確定要刪除這筆紀錄嗎？（所有人的帳目都會一起刪除）')) {
         if (editingExpenseId === id) cancelEditExpense();
         expenses = expenses.filter(x => x.id !== id);
         persistExpensesLocal();
         pushDeleteExpense(id);
-        showToast('已刪除支出項目！');
+        showToast('已刪除！');
       }
     }
 
     function splitLabel(exp) {
-      const n = exp.splitters.length;
-      const guests = exp.splitters.filter(x => !isMemberName(x));
-      if (n - guests.length === members.length) return `全體${guests.map(g => '＋' + g).join('')}（${n}人）`;
-      return `${n}人：${exp.splitters.join('、')}`;
+      return `${isSale(exp) ? '退給 ' : ''}${exp.splitters.length}人：${exp.splitters.join('、')}`;
     }
 
+    function expBadge(exp) { return isSale(exp) ? '<span class="led-badge in">買走</span>' : '<span class="led-badge out">支出</span>'; }
+    function expAmount(exp) { return `${isSale(exp) ? '+' : '−'} ${money(Math.abs(exp.amount))}`; }
+
     function renderExpensesTable() {
+      if (formMode === 'sale') renderSaleSources();
       let outTotal = 0;
       expenses.forEach(exp => { outTotal += exp.amount; });
       const col = prepayCollector();
@@ -2801,7 +2852,7 @@
       // 統計
       document.getElementById('led-stats').innerHTML = `
         <div class="led-tile in"><div class="k">收入（預收款）</div><div class="v">${money(inTotal)}</div></div>
-        <div class="led-tile out"><div class="k">支出</div><div class="v">${money(outTotal)}</div></div>
+        <div class="led-tile out"><div class="k">${expenses.some(isSale) ? '支出（已扣買走食材）' : '支出'}</div><div class="v">${money(outTotal)}</div></div>
         <div class="led-tile ${net >= 0 ? 'pos' : 'neg'}"><div class="k">差額（收入 − 支出）</div><div class="v">${net < 0 ? '−' : ''}${money(Math.abs(net))}</div></div>`;
       document.getElementById('led-hint').textContent = inTotal === 0
         ? '還沒登記收入。上方切到「收入（預收款）」就能登記誰先繳了錢。'
@@ -2821,8 +2872,8 @@
         </tr>`).join('');
       const expRowsT = expenses.map(exp => `
         <tr>
-          <td class="p-3 font-bold text-gray-800"><span class="led-badge out">支出</span>${esc(exp.title)}</td>
-          <td class="p-3 led-amt-out">− ${money(exp.amount)}</td>
+          <td class="p-3 font-bold text-gray-800">${expBadge(exp)}${esc(exp.title)}</td>
+          <td class="p-3 ${isSale(exp) ? 'led-amt-in' : 'led-amt-out'}">${expAmount(exp)}</td>
           <td class="p-3 font-medium text-gray-700">${esc(exp.payer)}</td>
           <td class="p-3 text-gray-500 text-xs max-w-[16rem]">${esc(splitLabel(exp))}</td>
           <td class="p-3 text-center whitespace-nowrap">
@@ -2850,11 +2901,11 @@
       const expCards = expenses.map(exp => `
         <div class="rounded-2xl border border-gray-200 bg-white p-3.5 space-y-2 shadow-2xs">
           <div class="flex items-start justify-between gap-3">
-            <div class="font-black text-gray-900 text-[15px] leading-snug flex-1 min-w-0"><span class="led-badge out">支出</span>${esc(exp.title)}</div>
-            <div class="led-amt-out text-base">− ${money(exp.amount)}</div>
+            <div class="font-black text-gray-900 text-[15px] leading-snug flex-1 min-w-0">${expBadge(exp)}${esc(exp.title)}</div>
+            <div class="${isSale(exp) ? 'led-amt-in' : 'led-amt-out'} text-base">${expAmount(exp)}</div>
           </div>
           <div class="text-xs text-gray-600 leading-relaxed">
-            <span class="font-bold text-gray-800">${esc(exp.payer)}</span> 先付　・　${esc(splitLabel(exp))}
+            <span class="font-bold text-gray-800">${esc(exp.payer)}</span> ${isSale(exp) ? '買走' : '先付'}　・　${esc(splitLabel(exp))}
           </div>
           <div class="flex items-center gap-2 pt-1">
             <button onclick="startEditExpense(${jsArg(exp.id)})" class="flex-1 py-2 rounded-xl bg-amber-100 active:bg-amber-200 text-amber-900 text-sm font-bold"><i class="fa-solid fa-pen-to-square text-xs"></i> 編輯</button>
