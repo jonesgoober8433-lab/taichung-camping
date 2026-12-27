@@ -1291,7 +1291,7 @@
             </strong>
           </div>
           <span class="settle-badge">
-            <i class="fa-solid fa-check-double"></i> 每人最多只轉一次錢
+            <i class="fa-solid fa-check-double"></i> 照名單轉完就結清
           </span>
         </div>
 
@@ -3146,7 +3146,7 @@
     function copySplitSimplified() {
       if (currentSettlements.length === 0) { showToast('目前沒有需要結算的帳目！'); return; }
       let text = `📋 【台中石岡 閒情驛棧出遊・最少次數極簡完帳指南】⛺\n`;
-      text += `（每人只要轉一筆，帳目瞬間平帳）\n`;
+      text += `（照名單轉完就結清，有人可能要轉兩筆）\n`;
       if (currentPrepaid > 0) text += `（已扣除預收款 ${money(currentPrepaid)}）\n`;
       text += `----------------------------------\n`;
       currentSettlements.forEach((s, idx) => {
