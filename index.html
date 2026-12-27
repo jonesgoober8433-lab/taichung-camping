@@ -477,10 +477,16 @@
     .led-seg-wrap { display: inline-flex; padding: 0.25rem; border-radius: 9999px; background: rgba(0,0,0,.06); gap: 0.15rem; }
     .led-seg { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: 9999px; font-weight: 800; font-size: 0.85rem; color: #57534E; transition: background .15s, color .15s; white-space: nowrap; }
     .led-seg.is-on { background: #1C1917; color: #FDE68A; }
-    .led-seg.is-on[data-mode="income"], .led-seg.is-on[data-mode="sale"] { background: #047857; color: #fff; }
+    .led-seg.is-on:not([data-mode="expense"]) { background: #047857; color: #fff; }
     .led-readonly { display: flex; align-items: center; font-weight: 700; background: rgba(0,0,0,.04) !important; color: #44403C; }
     #expense-form.is-income { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.4); }
     #expense-form.is-income #expense-submit-btn { background-image: none; background-color: #047857; }
+    @media (min-width: 640px) { #expense-form.is-refund .led-fields > div { grid-column: span 6 / span 6; } }
+    #expense-note { resize: vertical; min-height: 2.75rem; line-height: 1.5; }
+    .led-note { font-size: 0.8rem; line-height: 1.6; color: #57534E; background: rgba(0,0,0,.035); border-radius: 0.6rem; padding: 0.5rem 0.75rem; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+    .led-each { display: block; margin-top: 0.15rem; font-weight: 700; }
+    tr.led-note-row { border-top: 0 !important; }
+    html[data-theme="dark"] .led-note { color: #D8CFC5; background: rgba(255,255,255,.06); }
     .led-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     .led-tile { border-radius: 0.85rem; padding: 0.65rem 0.8rem; border: 1px solid #E7E2DA; background: #fff; min-width: 0; }
     .led-tile .k { font-size: 0.72rem; font-weight: 700; color: #78716C; line-height: 1.3; }
@@ -493,11 +499,11 @@
     .led-badge.out { background: rgba(244,63,94,.12); color: #BE123C; }
     .led-amt-in { color: #047857; font-weight: 900; white-space: nowrap; }
     .led-amt-out { color: #BE123C; font-weight: 900; white-space: nowrap; }
-    @media (max-width: 520px) { .led-stats { grid-template-columns: 1fr 1fr; } .led-tile.pos, .led-tile.neg { grid-column: 1 / -1; } .led-seg-wrap { display: flex; } .led-seg { flex: 1 1 auto; justify-content: center; padding: 0.45rem 0.4rem; font-size: 0.8rem; } .led-seg i { display: none; } }
+    @media (max-width: 520px) { .led-stats { grid-template-columns: 1fr 1fr; } .led-tile.pos, .led-tile.neg { grid-column: 1 / -1; } .led-seg-wrap { display: flex; } .led-seg { flex: 1 1 auto; justify-content: center; padding: 0.45rem 0.2rem; font-size: 0.78rem; } .led-seg i { display: none; } }
     html[data-theme="dark"] .led-seg-wrap { background: rgba(255,255,255,.08); }
     html[data-theme="dark"] .led-seg { color: #D8CFC5; }
     html[data-theme="dark"] .led-seg.is-on { background: #FDE68A; color: #1C1917; }
-    html[data-theme="dark"] .led-seg.is-on[data-mode="income"], html[data-theme="dark"] .led-seg.is-on[data-mode="sale"] { background: #10B981; color: #04120C; }
+    html[data-theme="dark"] .led-seg.is-on:not([data-mode="expense"]) { background: #10B981; color: #04120C; }
     html[data-theme="dark"] .led-readonly { background: rgba(255,255,255,.06) !important; color: #E4DCD3; }
     html[data-theme="dark"] #expense-form.is-income { background: rgba(16,185,129,.1); border-color: rgba(52,211,153,.4); }
     html[data-theme="dark"] #expense-form.is-income #expense-submit-btn { background-color: #10B981; color: #04120C; }
@@ -1194,6 +1200,7 @@
           <button type="button" class="led-seg is-on" data-mode="expense" onclick="setFormMode('expense')"><i class="fa-solid fa-arrow-trend-down"></i> 支出</button>
           <button type="button" class="led-seg" data-mode="income" onclick="setFormMode('income')"><i class="fa-solid fa-arrow-trend-up"></i> 收入（預收款）</button>
           <button type="button" class="led-seg" data-mode="sale" onclick="setFormMode('sale')"><i class="fa-solid fa-basket-shopping"></i> 買走食材</button>
+          <button type="button" class="led-seg" data-mode="refund" onclick="setFormMode('refund')"><i class="fa-solid fa-rotate-left"></i> 退費</button>
         </div>
         <div class="flex items-center justify-between">
           <div class="font-black text-xs text-yellow-950 flex items-center gap-1.5" id="expense-form-title">
@@ -1206,13 +1213,13 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-sm items-start">
+        <div class="led-fields grid grid-cols-1 sm:grid-cols-12 gap-3 text-sm items-start">
           <div class="sm:col-span-5" id="fld-title">
-            <label class="block text-gray-600 text-xs font-bold mb-1">消費品項名稱</label>
+            <label id="lbl-title" class="block text-gray-600 text-xs font-bold mb-1">消費品項名稱</label>
             <input type="text" id="expense-title" placeholder="如：全聯食材、飲料啤酒..." required class="field-input">
           </div>
           <div class="sm:col-span-5" id="fld-sale" style="display:none">
-            <label for="sale-source" class="block text-gray-600 text-xs font-bold mb-1">買走哪一筆的食材</label>
+            <label id="lbl-source" for="sale-source" class="block text-gray-600 text-xs font-bold mb-1">買走哪一筆的食材</label>
             <select id="sale-source" onchange="applySaleSource()" class="field-input font-medium"></select>
           </div>
           <div class="sm:col-span-5" id="fld-collector" style="display:none">
@@ -1228,6 +1235,11 @@
             <select id="expense-payer" onchange="checkCustomPayer(this)" class="field-input font-medium"></select>
             <input type="text" id="custom-payer-input" placeholder="手動輸入姓名" class="hidden field-input mt-1.5">
           </div>
+        </div>
+
+        <div id="fld-note" class="text-sm">
+          <label for="expense-note" class="block text-gray-600 text-xs font-bold mb-1">備註（選填，會顯示在明細）</label>
+          <textarea id="expense-note" rows="2" maxlength="200" placeholder="如：誰先代收、為什麼有這筆" class="field-input"></textarea>
         </div>
 
         <!-- 誰需要分攤 -->
@@ -1655,7 +1667,7 @@
     let selectedMemberId = null;
     let selectedRoleMemberId = null;
     let editingExpenseId = null;
-    let formMode = 'expense'; // expense | income | sale（買走食材）
+    let formMode = 'expense'; // expense | income | sale（買走食材） | refund（退費）
     let editingIncomeId = null; // 正在編輯的收入（成員 id）
     let pickerTarget = null;
 
@@ -2552,11 +2564,14 @@
           <span class="font-medium">${esc(m.name)}</span>
         </label>`).join('') + '<span id="guest-chips" style="display:contents"></span>';
       renderGuestChips(checkedGuests);
-      if (formMode === 'sale') { renderSaleSources(); applySaleSource(); }
+      if (isBackMode()) { renderSaleSources(); applySaleSource(); }
     }
 
     // ---- 買走食材：存成「負的支出」（買的人多付、原本分攤的人平均退），原始支出金額不動 ----
+    // 退費也是同一種算法：kind 一樣是 sale，多一個 refund: true
     function isSale(exp) { return exp.kind === 'sale'; }
+    function isRefund(exp) { return isSale(exp) && !!exp.refund; }
+    function isBackMode() { return formMode === 'sale' || formMode === 'refund'; }
 
     function renderSaleSources() {
       const sel = document.getElementById('sale-source');
@@ -2566,7 +2581,7 @@
       // 原始支出已被刪除時，編輯中的這筆仍保留來源名稱
       if (editing && !list.some(x => x.id === editing.ref)) list.push({ id: editing.ref, title: editing.refTitle, label: editing.refTitle });
       sel.innerHTML = list.map(x => `<option value="${esc(x.id)}" data-title="${esc(x.title)}">${esc(x.label)}</option>`).join('');
-      const food = list.find(x => /食材/.test(x.title));
+      const food = list.find(x => (formMode === 'refund' ? /住宿|民宿/ : /食材/).test(x.title));
       if (list.some(x => x.id === cur)) sel.value = cur;
       else if (food) sel.value = food.id;
     }
@@ -2643,19 +2658,26 @@
 
     // 切換「支出／收入（預收款）／買走食材」
     function setFormMode(mode) {
-      if (formMode === 'sale') resetGuests();
+      if (isBackMode()) resetGuests();
       formMode = mode;
       editingExpenseId = null; editingIncomeId = null;
-      const inc = mode === 'income', sale = mode === 'sale';
+      const inc = mode === 'income', refund = mode === 'refund', sale = mode === 'sale' || refund;
+      document.getElementById('sale-source').innerHTML = '';
       document.querySelectorAll('.led-seg').forEach(b => b.classList.toggle('is-on', b.dataset.mode === mode));
       document.getElementById('expense-form').classList.toggle('is-income', inc || sale);
-      document.getElementById('fld-title').style.display = inc || sale ? 'none' : '';
+      document.getElementById('expense-form').classList.toggle('is-refund', refund);
+      document.getElementById('fld-note').style.display = inc ? 'none' : '';
+      document.getElementById('expense-note').value = '';
+      document.getElementById('lbl-title').textContent = refund ? '退費名稱' : '消費品項名稱';
+      document.getElementById('expense-title').placeholder = refund ? '如：民宿押金退費' : '如：全聯食材、飲料啤酒...';
+      document.getElementById('lbl-source').textContent = refund ? '退的是哪一筆' : '買走哪一筆的食材';
+      document.getElementById('fld-title').style.display = inc || (sale && !refund) ? 'none' : '';
       document.getElementById('fld-sale').style.display = sale ? '' : 'none';
       document.getElementById('lbl-splitters').textContent = sale ? '👥 退給誰？（平均退）' : '👥 誰需要分攤這筆費用？';
       document.getElementById('fld-collector').style.display = inc ? '' : 'none';
       document.getElementById('fld-splitters').style.display = inc ? 'none' : '';
-      document.getElementById('expense-title').required = !inc && !sale;
-      document.getElementById('lbl-payer').textContent = inc ? '誰繳的' : sale ? '誰買走的' : '誰先代墊';
+      document.getElementById('expense-title').required = !inc && (!sale || refund);
+      document.getElementById('lbl-payer').textContent = inc ? '誰繳的' : refund ? '錢退到誰手上' : sale ? '誰買走的' : '誰先代墊';
       document.getElementById('lbl-amount').textContent = inc ? '收到的金額 (NT$)' : '金額 (NT$)';
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
@@ -2684,6 +2706,8 @@
       editingExpenseId = null; editingIncomeId = null;
       document.getElementById('expense-form-title').innerHTML = formMode === 'income'
         ? `<i class="fa-solid fa-circle-plus text-emerald-600"></i> 登記一筆收入（誰先繳了預收款）`
+        : formMode === 'refund'
+          ? `<i class="fa-solid fa-circle-plus text-emerald-600"></i> 登記一筆退費`
         : formMode === 'sale'
           ? `<i class="fa-solid fa-circle-plus text-emerald-600"></i> 登記誰買走食材`
           : `<i class="fa-solid fa-plus-circle text-yellow-600"></i> 快速新增一筆消費`;
@@ -2720,10 +2744,11 @@
     function startEditExpense(id) {
       const exp = expenses.find(x => x.id === id);
       if (!exp) return;
-      const mode = isSale(exp) ? 'sale' : 'expense';
+      const mode = isRefund(exp) ? 'refund' : isSale(exp) ? 'sale' : 'expense';
       if (formMode !== mode) setFormMode(mode);
       editingExpenseId = id;
       document.getElementById('expense-title').value = exp.title;
+      document.getElementById('expense-note').value = exp.note || '';
       document.getElementById('expense-amount').value = Math.abs(exp.amount);
       if (isSale(exp)) { renderSaleSources(); document.getElementById('sale-source').value = exp.ref; }
 
@@ -2751,12 +2776,13 @@
     }
 
     function cancelEditExpense() {
+      document.getElementById('expense-note').value = '';
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
       resetExpenseFormUi();
       resetGuests();
       selectAllSplitters(true);
-      if (formMode === 'sale') applySaleSource();
+      if (isBackMode()) applySaleSource();
     }
 
     function handleAddIncome() {
@@ -2781,18 +2807,20 @@
     function handleAddExpense(e) {
       e.preventDefault();
       if (formMode === 'income') { handleAddIncome(); return; }
-      const sale = formMode === 'sale';
+      const sale = isBackMode(), refund = formMode === 'refund';
+      const note = document.getElementById('expense-note').value.trim();
       let title = document.getElementById('expense-title').value.trim();
       let amount = parseFloat(document.getElementById('expense-amount').value);
       let payer = document.getElementById('expense-payer').value;
       if (payer === '__custom__') payer = document.getElementById('custom-payer-input').value.trim();
-      if (!payer) { showToast(sale ? '請指定是誰買走的！' : '請指定或輸入先代墊人！'); return; }
+      if (!payer) { showToast(sale ? (refund ? '請指定錢退到誰手上！' : '請指定是誰買走的！') : '請指定或輸入先代墊人！'); return; }
       let extra = {};
       if (sale) {
         const opt = document.getElementById('sale-source').selectedOptions[0];
-        if (!opt) { showToast('請先登記一筆食材支出！'); return; }
+        if (!opt) { showToast('請先登記原本那筆支出！'); return; }
         extra = { kind: 'sale', ref: opt.value, refTitle: opt.dataset.title };
-        title = `${payer} 買走食材（${extra.refTitle}）`;
+        if (refund) extra.refund = true;
+        else title = `${payer} 買走食材（${extra.refTitle}）`;
       }
       if (!title || !(amount > 0)) { showToast('請填寫品項與金額！'); return; }
 
@@ -2806,11 +2834,11 @@
       let saved;
       if (editingExpenseId) {
         saved = expenses.find(x => x.id === editingExpenseId);
-        if (saved) Object.assign(saved, { title, amount, payer, splitters }, extra);
+        if (saved) Object.assign(saved, { title, amount, payer, splitters, note }, extra);
         resetExpenseFormUi();
         showToast(`✅ 已更新：${esc(title)}`);
       } else {
-        saved = { id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 1000), ts: Date.now(), title, amount, payer, splitters, ...extra };
+        saved = { id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 1000), ts: Date.now(), title, amount, payer, splitters, note, ...extra };
         expenses.push(saved);
         showToast(`已記錄：${esc(title)}（NT$ ${Math.abs(amount).toLocaleString()}）`);
       }
@@ -2818,6 +2846,7 @@
       if (saved) pushExpense(saved);
       resetGuests();
       if (sale) applySaleSource();
+      document.getElementById('expense-note').value = '';
       document.getElementById('expense-title').value = '';
       document.getElementById('expense-amount').value = '';
     }
@@ -2836,11 +2865,13 @@
       return `${isSale(exp) ? '退給 ' : ''}${exp.splitters.length}人：${exp.splitters.join('、')}`;
     }
 
-    function expBadge(exp) { return isSale(exp) ? '<span class="led-badge in">買走</span>' : '<span class="led-badge out">支出</span>'; }
+    function expBadge(exp) { return isSale(exp) ? `<span class="led-badge in">${isRefund(exp) ? '退費' : '買走'}</span>` : '<span class="led-badge out">支出</span>'; }
+    function expVerb(exp) { return isRefund(exp) ? '代收' : isSale(exp) ? '買走' : '先付'; }
+    function expEach(exp) { return `${isSale(exp) ? '每人退' : '每人'} ${money(Math.abs(exp.amount) / exp.splitters.length)}`; }
     function expAmount(exp) { return `${isSale(exp) ? '+' : '−'} ${money(Math.abs(exp.amount))}`; }
 
     function renderExpensesTable() {
-      if (formMode === 'sale') renderSaleSources();
+      if (isBackMode()) renderSaleSources();
       let outTotal = 0;
       expenses.forEach(exp => { outTotal += exp.amount; });
       const col = prepayCollector();
@@ -2852,7 +2883,7 @@
       // 統計
       document.getElementById('led-stats').innerHTML = `
         <div class="led-tile in"><div class="k">收入（預收款）</div><div class="v">${money(inTotal)}</div></div>
-        <div class="led-tile out"><div class="k">${expenses.some(isSale) ? '支出（已扣買走食材）' : '支出'}</div><div class="v">${money(outTotal)}</div></div>
+        <div class="led-tile out"><div class="k">${expenses.some(isSale) ? '支出（已扣買走、退費）' : '支出'}</div><div class="v">${money(outTotal)}</div></div>
         <div class="led-tile ${net >= 0 ? 'pos' : 'neg'}"><div class="k">差額（收入 − 支出）</div><div class="v">${net < 0 ? '−' : ''}${money(Math.abs(net))}</div></div>`;
       document.getElementById('led-hint').textContent = inTotal === 0
         ? '還沒登記收入。上方切到「收入（預收款）」就能登記誰先繳了錢。'
@@ -2874,13 +2905,13 @@
         <tr>
           <td class="p-3 font-bold text-gray-800">${expBadge(exp)}${esc(exp.title)}</td>
           <td class="p-3 ${isSale(exp) ? 'led-amt-in' : 'led-amt-out'}">${expAmount(exp)}</td>
-          <td class="p-3 font-medium text-gray-700">${esc(exp.payer)}</td>
-          <td class="p-3 text-gray-500 text-xs max-w-[16rem]">${esc(splitLabel(exp))}</td>
+          <td class="p-3 font-medium text-gray-700">${esc(exp.payer)}<span class="led-each text-xs text-gray-500">${expVerb(exp)}</span></td>
+          <td class="p-3 text-gray-500 text-xs max-w-[16rem]">${esc(splitLabel(exp))}<span class="led-each">${expEach(exp)}</span></td>
           <td class="p-3 text-center whitespace-nowrap">
             <button onclick="startEditExpense(${jsArg(exp.id)})" class="px-2.5 py-1.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition"><i class="fa-solid fa-pen-to-square text-[10px]"></i> 編輯</button>
             <button onclick="deleteExpense(${jsArg(exp.id)})" class="px-2 py-1.5 rounded-md text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
           </td>
-        </tr>`).join('');
+        </tr>${exp.note ? `<tr class="led-note-row"><td colspan="5" class="px-3 pb-3"><div class="led-note">${esc(exp.note)}</div></td></tr>` : ''}`).join('');
       document.getElementById('expenses-tbody').innerHTML = incRowsT + expRowsT;
 
       // 手機版：卡片
@@ -2905,8 +2936,8 @@
             <div class="${isSale(exp) ? 'led-amt-in' : 'led-amt-out'} text-base">${expAmount(exp)}</div>
           </div>
           <div class="text-xs text-gray-600 leading-relaxed">
-            <span class="font-bold text-gray-800">${esc(exp.payer)}</span> ${isSale(exp) ? '買走' : '先付'}　・　${esc(splitLabel(exp))}
-          </div>
+            <span class="font-bold text-gray-800">${esc(exp.payer)}</span> ${expVerb(exp)}　・　${esc(splitLabel(exp))}<span class="led-each">${expEach(exp)}</span>
+          </div>${exp.note ? `<div class="led-note">${esc(exp.note)}</div>` : ''}
           <div class="flex items-center gap-2 pt-1">
             <button onclick="startEditExpense(${jsArg(exp.id)})" class="flex-1 py-2 rounded-xl bg-amber-100 active:bg-amber-200 text-amber-900 text-sm font-bold"><i class="fa-solid fa-pen-to-square text-xs"></i> 編輯</button>
             <button onclick="deleteExpense(${jsArg(exp.id)})" class="px-4 py-2 rounded-xl bg-rose-50 active:bg-rose-100 text-rose-600 text-sm font-bold" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
